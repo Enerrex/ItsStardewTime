@@ -1,4 +1,4 @@
-﻿using StardewModdingAPI;
+using StardewModdingAPI;
 
 namespace ItsStardewTime.Framework.Config;
 
@@ -24,7 +24,7 @@ internal static class ConfigLoader
                 "Backing up the file (if it exists) to preserve values and creating a default config.",
                 LogLevel.Warn
             );
-            monitor.Log(ex.ToString());
+            monitor.Log(ex.ToString(), LogLevel.Trace);
 
             // Try to back up the config file, if it exists on disk.
             try
@@ -48,13 +48,13 @@ internal static class ConfigLoader
                 }
                 else
                 {
-                    monitor.Log("No existing config.json found to back up.", LogLevel.Info);
+                    monitor.Log("No existing config.json found to back up.", LogLevel.Trace);
                 }
             }
             catch (Exception backup_ex)
             {
                 monitor.Log("Failed to back up config.json. Proceeding to recreate defaults anyway.", LogLevel.Warn);
-                monitor.Log(backup_ex.ToString());
+                monitor.Log(backup_ex.ToString(), LogLevel.Trace);
             }
 
             // Recreate defaults and write them out.
@@ -69,7 +69,7 @@ internal static class ConfigLoader
             catch (Exception write_ex)
             {
                 monitor.Log("Failed to recreate config.json. The mod may not function correctly until this is fixed.", LogLevel.Error);
-                monitor.Log(write_ex.ToString());
+                monitor.Log(write_ex.ToString(), LogLevel.Trace);
 
                 // Last resort: return defaults in-memory so the mod can limp along.
                 return new ModConfig();

@@ -1,4 +1,4 @@
-﻿using HarmonyLib;
+using HarmonyLib;
 using ItsStardewTime.Framework;
 using StardewModdingAPI;
 using StardewValley;
@@ -41,7 +41,7 @@ namespace ItsStardewTime.Patches
             }
             catch (Exception ex)
             {
-                TimeController.Monitor.Log($"Failed to run patch:\n{ex}", LogLevel.Error);
+                TimeController.Monitor.LogOnce($"Failed to resolve the festival location before warping:\n{ex}", LogLevel.Error);
                 return true;
             }
         }

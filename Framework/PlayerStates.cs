@@ -1,4 +1,4 @@
-﻿using ItsStardewTime.Framework.Config;
+using ItsStardewTime.Framework.Config;
 using ItsStardewTime.Framework.enums;
 using StardewModdingAPI;
 using StardewValley;
@@ -16,10 +16,11 @@ namespace ItsStardewTime.Framework
             private int _tickOfLastPause;
             private int _ticksOfPriorPause;
             private bool _isPaused;
+            private bool _activityPauseEnabled = true;
             private bool _isAccountingPause;
             private AutoFreezeReason _autoFreezeReason = AutoFreezeReason.None;
 
-            internal bool IsPaused => _isPaused || _autoFreezeReason != AutoFreezeReason.None;
+            internal bool IsPaused => (_activityPauseEnabled && _isPaused) || _autoFreezeReason != AutoFreezeReason.None;
 
             internal bool IsModified
             {
@@ -114,6 +115,18 @@ namespace ItsStardewTime.Framework
                 UpdatePauseAccounting();
             }
 
+            internal void SetActivityPauseEnabled(bool enabled)
+            {
+                if (_activityPauseEnabled == enabled)
+                {
+                    return;
+                }
+
+                _activityPauseEnabled = enabled;
+                _isModified = true;
+                UpdatePauseAccounting();
+            }
+
             private void UpdatePauseAccounting()
             {
                 // Count the same combined pause state used by Fair and RelativeTimeSpeed.
@@ -180,7 +193,7 @@ namespace ItsStardewTime.Framework
                 _monitor.Log
                 (
                     $"Location missing for player. PlayerID={playerId}, Farmer={Game1.getFarmer(playerId)}, Name={Game1.getFarmer(playerId)?.Name}",
-                    LogLevel.Info
+                    LogLevel.Trace
                 );
             }
             else
@@ -274,10 +287,10 @@ namespace ItsStardewTime.Framework
             if (freezeOverride != _freezeOverride)
             {
                 _recomputationRequired = true;
+                _monitor.Log($"Host freeze override changed from {_freezeOverride?.ToString() ?? "null"} to {freezeOverride?.ToString() ?? "null"}.", LogLevel.Trace);
             }
 
             _freezeOverride = freezeOverride;
-            _monitor.Log($"SetFreezeOverride({_freezeOverride}): _recomputationRequired={_recomputationRequired}");
             UpdateAllClients();
         }
 
@@ -315,7 +328,7 @@ namespace ItsStardewTime.Framework
         {
             if (!_playerStates.TryGetValue(playerId, out var state))
             {
-                _monitor.Log($"Found no player with ID={playerId}", LogLevel.Error);
+                _monitor.LogOnce($"Found no player with ID={playerId}", LogLevel.Error);
                 return;
             }
 
@@ -338,7 +351,7 @@ namespace ItsStardewTime.Framework
         {
             if (!_playerStates.TryGetValue(playerId, out var state))
             {
-                _monitor.Log($"Found no player with ID={playerId}", LogLevel.Error);
+                _monitor.LogOnce($"Found no player with ID={playerId}", LogLevel.Error);
                 return;
             }
 
@@ -367,7 +380,7 @@ namespace ItsStardewTime.Framework
         {
             if (!_playerStates.TryGetValue(playerId, out var state))
             {
-                _monitor.Log($"Found no player with ID={playerId}", LogLevel.Error);
+                _monitor.LogOnce($"Found no player with ID={playerId}", LogLevel.Error);
                 return;
             }
 
@@ -390,11 +403,16 @@ namespace ItsStardewTime.Framework
             UpdateAllClients();
         }
 
-        internal void UpdatePauseState(long playerId, bool requestingPause)
+        internal void UpdatePauseState
+        (
+            long playerId,
+            bool requestingPause,
+            bool skipUpdate = false
+        )
         {
             if (!_playerStates.TryGetValue(playerId, out var state))
             {
-                _monitor.Log($"Found no player with ID={playerId}", LogLevel.Error);
+                _monitor.LogOnce($"Found no player with ID={playerId}", LogLevel.Error);
                 return;
             }
 
@@ -404,14 +422,22 @@ namespace ItsStardewTime.Framework
                 _recomputationRequired = true;
             }
 
-            UpdateAllClients();
+            if (!skipUpdate)
+            {
+                UpdateAllClients();
+            }
         }
 
-        internal void UpdateEventActivity(long playerId, bool isEventActive)
+        internal void UpdateEventActivity
+        (
+            long playerId,
+            bool isEventActive,
+            bool skipUpdate = false
+        )
         {
             if (!_playerStates.TryGetValue(playerId, out var state))
             {
-                _monitor.Log($"Found no player with ID={playerId}", LogLevel.Error);
+                _monitor.LogOnce($"Found no player with ID={playerId}", LogLevel.Error);
                 return;
             }
 
@@ -421,14 +447,17 @@ namespace ItsStardewTime.Framework
                 _recomputationRequired = true;
             }
 
-            UpdateAllClients();
+            if (!skipUpdate)
+            {
+                UpdateAllClients();
+            }
         }
 
         internal void UpdateVote(long playerId, bool newVote)
         {
             if (!_playerStates.TryGetValue(playerId, out var state))
             {
-                _monitor.Log($"Found no player with ID={playerId}", LogLevel.Error);
+                _monitor.LogOnce($"Found no player with ID={playerId}", LogLevel.Error);
                 return;
             }
 
@@ -595,6 +624,14 @@ namespace ItsStardewTime.Framework
                 return;
             }
 
+            // Keep raw client reports so host config changes take effect without another activity transition.
+            // Only multiplayer activity requests are filtered; location freezes and single-player behavior remain intact.
+            bool activity_pause_enabled = !Context.IsMultiplayer || _config.EnableActivityPause;
+            foreach (var _state in _playerStates.Values)
+            {
+                _state.SetActivityPauseEnabled(activity_pause_enabled);
+            }
+
             tickInterval = RecomputeTickInterval();
             (manualFreeze, autoFreeze) = RecomputeFrozenState();
 
@@ -606,7 +643,7 @@ namespace ItsStardewTime.Framework
                 (manualFreeze == null || manualFreeze == false)
             )
             {
-                _monitor.Log($"Clearing _freezeOverride: ({_freezeOverride}). manualFreeze={manualFreeze}");
+                _monitor.Log($"Clearing host freeze override ({_freezeOverride}) because there is no active freeze.", LogLevel.Trace);
                 _freezeOverride = null;
             }
 

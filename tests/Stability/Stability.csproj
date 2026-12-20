@@ -11,6 +11,8 @@
     <Compile Include="../../Framework/PlayerStates.cs" Link="Production/PlayerStates.cs" />
     <Compile Include="../../Framework/Config/ModConfig.cs" Link="Production/ModConfig.cs" />
     <Compile Include="../../Framework/TimeSpeed.cs" Link="Production/TimeSpeed.cs" />
+    <Compile Include="../../Framework/TimeController.cs" Link="Production/TimeController.cs" />
+    <Compile Include="../../Framework/Config/ModControlsConfig.cs" Link="Production/ModControlsConfig.cs" />
     <Compile Include="../../Framework/TimeHelper.cs" Link="Production/TimeHelper.cs" />
     <Compile Include="../../Framework/TickProgressChangedEventArgs.cs" Link="Production/TickProgressChangedEventArgs.cs" />
     <Compile Include="../../Framework/SetTimeSpeedCommand.cs" Link="Production/SetTimeSpeedCommand.cs" />

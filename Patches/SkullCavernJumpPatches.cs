@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
 using ItsStardewTime.Framework;
@@ -49,14 +49,14 @@ namespace ItsStardewTime.Patches
 
                 if (!patched)
                 {
-                    TimeController.Monitor.Log($"Failed to patch MineShaft.", LogLevel.Debug);
+                    TimeController.Monitor.LogOnce("Couldn't patch the Skull Cavern jump. Health protection may not apply when jumping down a shaft.", LogLevel.Warn);
                 }
 
                 return inst_list;
             }
             catch (Exception ex)
             {
-                TimeController.Monitor.Log($"Failed to apply patch:\n{ex}", LogLevel.Error);
+                TimeController.Monitor.LogOnce($"Failed to patch the Skull Cavern jump:\n{ex}", LogLevel.Error);
                 return enter_mine_shaft_transpile;
             }
         }

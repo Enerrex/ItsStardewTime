@@ -1,4 +1,4 @@
-﻿using HarmonyLib;
+using HarmonyLib;
 using ItsStardewTime.Framework;
 using StardewModdingAPI;
 using StardewValley;
@@ -35,8 +35,8 @@ internal class TimeOfDayStringPatches
     /// Postfix for the Game1.getTimeOfDayString method.
     /// This method handles creating the display time string based on the current game time. We modify the time
     /// passed into this method with the prefix, and then we modify the string that is returned here.
-    /// The original method, supplied with our updated time, correctly handles localization and formatting,
-    /// but needs modification based on the configuration settings to update with minutes and 24 hour time.
+    /// Use a fixed format for the 24-hour override. Otherwise, retain the game's localized format
+    /// and update its minutes.
     /// </summary>
     /// <param name="time"></param>
     /// <param name="__result"></param>
@@ -44,19 +44,17 @@ internal class TimeOfDayStringPatches
     {
         try
         {
-            // Impossible to correctly account for a modded in language time string.
-            if (LocalizedContentManager.CurrentLanguageCode == LocalizedContentManager.LanguageCode.mod)
+            if (TimeController.Config.Use24HourFormat)
             {
-                TimeController.Monitor.Log($"Custom language loaded via mod.\n" +
-                                           $"Will render English conventional clock.", LogLevel.Warn);
+                __result = LocalizedContentManager.FormatTimeString(time, "[HOURS_24_00]:[MINUTES]").ToString();
+                return;
             }
 
             ClockHelper.Minutes.Handle(time, ref __result);
-            ClockHelper.Hours.Handle(time, ref __result);
         }
         catch (Exception ex)
         {
-            TimeController.Monitor.Log($"Failed to run patch:\n{ex}", LogLevel.Error);
+            TimeController.Monitor.LogOnce($"Failed to format the clock text:\n{ex}", LogLevel.Error);
         }
     }
 }

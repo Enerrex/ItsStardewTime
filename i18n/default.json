@@ -124,8 +124,14 @@
     // multiplayer host-only options
     "config.multiplayer-host": "Multiplayer Host-only Options",
     "config.multiplayer-host.paragraph": "In a multiplayer game, only these settings from the host player will have effect. Guest players cannot influence these settings.",
+    "config.multiplayer-host-enable-activity-pause.name": "Pause for Menus and Activities",
+    "config.multiplayer-host-enable-activity-pause.desc": "(multiplayer host only) When enabled, menus, inventories, chests, shops, dialogue, fishing and minigames can request a pause under Pause Mode. When disabled, these activities neither pause time nor contribute to Relative Speed of Time or Fair-mode pause totals. Any Cutscene Pauses, voting, manual freezes and location/time freezes retain their separate controls. Single-player pausing is unchanged.",
     "config.multiplayer-host-pause-mode.name": "Pause Mode",
     "config.multiplayer-host-pause-mode.desc": "(host player only)
+In multiplayer, ordinary activity requests count only when Pause for Menus and
+Activities is enabled. Location freeze requests still count. Any Cutscene Pauses
+and voting can pause independently of this mode.
+
 If set to 'Any' mode by the multiplayer host, time will pause for all players
 when time should pause for any one player e.g. in a menu, talking to NPCs, or
 in an event.
@@ -152,7 +158,7 @@ amount of pause time during the current day.",
     "config.multiplayer-host-pause-mode.Majority": "Majority",
     "config.multiplayer-host-pause-mode.Fair": "Fair",
     "config.multiplayer-host-any-cutscene-pauses.name": "Any Cutscene Pauses",
-    "config.multiplayer-host-any-cutscene-pauses.desc": "(host player only) When enabled, time will pause for all players if any player is in a cutscene.",
+    "config.multiplayer-host-any-cutscene-pauses.desc": "(host player only) When enabled, time will pause for all players if any player is in a cutscene, even when Pause for Menus and Activities is disabled. When disabled, events can still request a pause under Pause Mode if activity pausing is enabled. Manual overrides retain precedence.",
     "config.multiplayer-host-lock-monsters.name": "Lock Monsters/HP when Paused",
     "config.multiplayer-host-lock-monsters.desc": "(host player only) When enabled, whenever time is paused, monsters will stop moving and health for monsters and players will lock.",
     "config.multiplayer-host-enable-vote-pause.name": "Enable Voting to Pause",
@@ -178,7 +184,7 @@ that is the maximum time speed of all locations that each player is in.",
     "config.multiplayer-host-time-speed-mode.Min": "Min",
     "config.multiplayer-host-time-speed-mode.Max": "Max",
     "config.multiplayer-host-relative-time-speed.name": "Relative Speed of Time",
-    "config.multiplayer-host-relative-time-speed.desc": "(host player only) When enabled, the speed of time will be adjusted to be proportional to the number of unpaused players in the game. For example, if half of the players are paused, the speed of time will be half the expected speed.",
+    "config.multiplayer-host-relative-time-speed.desc": "(host player only) When enabled, time slows in proportion to the players requesting a pause, even if Pause Mode keeps time running. With two players, one qualifying request halves the configured speed. Disabling Pause for Menus and Activities excludes ordinary activities from this calculation; location freeze requests still count.",
 
     // controls
     "config.controls": "Controls",

@@ -189,12 +189,13 @@ namespace ItsStardewTime.Framework
                 _manualFreeze = null;
 
             if (was_auto_freeze != AutoFreeze)
-                _monitor.Log($"Auto freeze changed from {was_auto_freeze} to {AutoFreeze}.");
+                _monitor.Log($"Auto freeze changed from {was_auto_freeze} to {AutoFreeze}.", LogLevel.Trace);
             if (was_manual_freeze != _manualFreeze)
                 _monitor.Log(
-                    $"Manual freeze changed from {was_manual_freeze?.ToString() ?? "null"} to {_manualFreeze?.ToString() ?? "null"}.");
+                    $"Manual freeze changed from {was_manual_freeze?.ToString() ?? "null"} to {_manualFreeze?.ToString() ?? "null"}.",
+                    LogLevel.Trace);
             if (prior_tick_interval != TickInterval)
-                _monitor.Log($"TickInterval changed from {prior_tick_interval} to {TickInterval}.");
+                _monitor.Log($"TickInterval changed from {prior_tick_interval} to {TickInterval}.", LogLevel.Trace);
 
 
             if (notifyOfUpdates || notifyOfMultiplayerUpdates && Context.IsMultiplayer)
@@ -202,7 +203,7 @@ namespace ItsStardewTime.Framework
                 switch (AutoFreeze)
                 {
                     case AutoFreezeReason.FrozenAtTime when IsTimeFrozen && !was_frozen:
-                        _monitor.Log($"Time automatically set to frozen at {Game1.timeOfDay}.", LogLevel.Debug);
+                        _monitor.Log($"Time automatically set to frozen at {Game1.timeOfDay}.", LogLevel.Trace);
                         Notifier.ShortNotify(I18n.Message_OnTimeChange_TimeStopped());
                         break;
 

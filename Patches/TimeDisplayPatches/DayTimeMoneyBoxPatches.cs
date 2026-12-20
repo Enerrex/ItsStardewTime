@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using System.Text;
 using HarmonyLib;
 using ItsStardewTime.Framework;
@@ -82,7 +82,7 @@ namespace ItsStardewTime.Patches.TimeDisplayPatches
             }
             catch (Exception ex)
             {
-                TimeController.Monitor.Log($"Failed to run patch:\n{ex}", LogLevel.Error);
+                TimeController.Monitor.LogOnce($"Failed to redraw the clock HUD:\n{ex}", LogLevel.Error);
             }
         }
 

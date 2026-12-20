@@ -42,6 +42,8 @@ namespace ItsStardewTime.Framework.Config
 
 
         // Multiplayer Host Options
+        /// <summary>Whether ordinary activity requests affect multiplayer pause policies and relative time speed.</summary>
+        public bool EnableActivityPause = true;
         public PauseMode PauseMode = PauseMode.Fair;
         public bool AnyCutscenePauses = true;
         public bool LockMonsters = true;

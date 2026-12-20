@@ -95,11 +95,11 @@ namespace ItsStardewTime.Framework
                 {
                     Monitor.Log(
                         $"Time speed settings for location '{e.NewLocation.Name}': {tick_interval / 1000f:N} seconds per 10 minutes",
-                        LogLevel.Debug);
+                        LogLevel.Trace);
                 }
             };
 
-            helper.Events.Input.ButtonPressed += Input_ButtonPressed;
+            helper.Events.Input.ButtonsChanged += Input_ButtonsChanged;
             helper.Events.Multiplayer.PeerDisconnected += Multiplayer_PeerDisconnected;
             helper.Events.Multiplayer.PeerConnected += Multiplayer_PeerConnected;
             helper.Events.Multiplayer.ModMessageReceived += Multiplayer_ModMessageReceived;
@@ -168,7 +168,7 @@ namespace ItsStardewTime.Framework
             _playerStates.PollForLocationUpdates();
         }
 
-        private void Input_ButtonPressed(object? sender, StardewModdingAPI.Events.ButtonPressedEventArgs e)
+        private void Input_ButtonsChanged(object? sender, StardewModdingAPI.Events.ButtonsChangedEventArgs e)
         {
             if (!Context.IsWorldReady)
             {
@@ -183,6 +183,8 @@ namespace ItsStardewTime.Framework
             if (Game1.keyboardDispatcher.Subscriber is not null)
                 return;
 
+            // JustPressed describes the whole tick. Use the aggregate input event
+            // so a chord or simultaneous movement key doesn't repeat the action.
             if (Config.Keys.VoteForPause.JustPressed())
             {
                 VotePauseToggle();
@@ -336,7 +338,12 @@ namespace ItsStardewTime.Framework
 
                     case Messages.UpdatePauseRequestState when Context.IsMainPlayer:
                         bool requesting_pause = e.ReadAs<bool>();
-                        _playerStates.UpdatePauseState(e.FromPlayerID, requesting_pause);
+                        _playerStates.UpdatePauseState
+                        (
+                            e.FromPlayerID,
+                            requesting_pause,
+                            skipUpdate: true
+                        );
                         break;
 
                     case Messages.UpdateVoteForPause when Context.IsMainPlayer:
@@ -345,7 +352,12 @@ namespace ItsStardewTime.Framework
                         break;
 
                     case Messages.UpdateEventState when Context.IsMainPlayer:
-                        _playerStates.UpdateEventActivity(e.FromPlayerID, e.ReadAs<bool>());
+                        _playerStates.UpdateEventActivity
+                        (
+                            e.FromPlayerID,
+                            e.ReadAs<bool>(),
+                            skipUpdate: true
+                        );
                         break;
 
                     default:
@@ -376,7 +388,12 @@ namespace ItsStardewTime.Framework
                 client_side_state.LastEventState = Game1.eventUp;
                 if (Context.IsMainPlayer)
                 {
-                    _playerStates.UpdateEventActivity(Game1.player.UniqueMultiplayerID, Game1.eventUp);
+                    _playerStates.UpdateEventActivity
+                    (
+                        Game1.player.UniqueMultiplayerID,
+                        Game1.eventUp,
+                        skipUpdate: true
+                    );
                 }
                 else
                 {
@@ -397,15 +414,20 @@ namespace ItsStardewTime.Framework
                 client_side_state.PauseIsRequested = client_requests_pause;
                 if (client_requests_pause)
                 {
-                    Monitor.Log($"Client requested pause. Reason: {client_pause_reason}", LogLevel.Debug);
+                    Monitor.Log($"Client requested pause. Reason: {client_pause_reason}", LogLevel.Trace);
                 }
                 else
                 {
-                    Monitor.Log("Client unpaused.", LogLevel.Debug);
+                    Monitor.Log("Client unpaused.", LogLevel.Trace);
                 }
                 if (Context.IsMainPlayer)
                 {
-                    _playerStates.UpdatePauseState(Game1.player.UniqueMultiplayerID, client_requests_pause);
+                    _playerStates.UpdatePauseState
+                    (
+                        Game1.player.UniqueMultiplayerID,
+                        client_requests_pause,
+                        skipUpdate: true
+                    );
                 }
                 else
                 {
@@ -415,6 +437,14 @@ namespace ItsStardewTime.Framework
                 }
             }
 
+            if (Context.IsMainPlayer)
+            {
+                // Combine received reports and both local activity flags before
+                // broadcasting. Intermediate states can otherwise pause/unpause
+                // peers repeatedly within the same update.
+                _playerStates.UpdateAllClients();
+            }
+
             bool is_time_frozen = TimeSpeed.IsTimeFrozen;
             bool has_frozen_state_changed = is_time_frozen != client_side_state.WasTimeFrozen;
             client_side_state.WasTimeFrozen = is_time_frozen;
@@ -422,11 +452,11 @@ namespace ItsStardewTime.Framework
             {
                 if (is_time_frozen)
                 {
-                    Monitor.Log($"Time is now frozen. AutoFreeze: {TimeSpeed.AutoFreeze}, ManualFreeze: {TimeSpeed.ManualFreeze}", LogLevel.Debug);
+                    Monitor.Log($"Time is now frozen. AutoFreeze: {TimeSpeed.AutoFreeze}, ManualFreeze: {TimeSpeed.ManualFreeze}", LogLevel.Trace);
                 }
                 else
                 {
-                    Monitor.Log("Time is no longer frozen.", LogLevel.Debug);
+                    Monitor.Log("Time is no longer frozen.", LogLevel.Trace);
                 }
             }
 
@@ -483,6 +513,7 @@ namespace ItsStardewTime.Framework
                         if (client_side_state.ShouldLockMonsters)
                         {
                             HashSet<GameLocation> farmer_locations = new();
+                            HashSet<Monster> active_monsters = new();
                             foreach (Farmer f in Game1.getOnlineFarmers())
                             {
                                 if (f.currentLocation != null)
@@ -512,6 +543,7 @@ namespace ItsStardewTime.Framework
                                 {
                                     if (c is Monster monster)
                                     {
+                                        active_monsters.Add(monster);
                                         monster.invincibleCountdown = 250;
                                         monster.movementPause = 250;
                                         if (_monsterLocks.TryGetValue(monster, out var locked_position))
@@ -528,6 +560,23 @@ namespace ItsStardewTime.Framework
                                     }
                                 }
                             }
+
+                            // A continuous freeze can span many mine floors. Keep
+                            // snapshots only for monsters still being protected.
+                            if (_monsterLocks.Count > active_monsters.Count)
+                            {
+                                foreach (Monster _monster in _monsterLocks.Keys.ToArray())
+                                {
+                                    if (!active_monsters.Contains(_monster))
+                                    {
+                                        _monsterLocks.Remove(_monster);
+                                    }
+                                }
+                            }
+                        }
+                        else
+                        {
+                            _monsterLocks.Clear();
                         }
                     }
                 }

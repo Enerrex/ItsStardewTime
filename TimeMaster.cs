@@ -1,4 +1,4 @@
-﻿using HarmonyLib;
+using HarmonyLib;
 using ItsStardewTime.Framework;
 using ItsStardewTime.Framework.Config;
 using ItsStardewTime.Framework.enums;
@@ -670,6 +670,14 @@ namespace ItsStardewTime
                 config_menu.AddParagraph(ModManifest, () => "");
                 config_menu.AddSectionTitle(mod: base.ModManifest, text: I18n.Config_MultiplayerHost);
                 config_menu.AddParagraph(ModManifest, I18n.Config_MultiplayerHost_Paragraph);
+                config_menu.AddBoolOption
+                (
+                    mod: ModManifest,
+                    name: I18n.Config_MultiplayerHostEnableActivityPause_Name,
+                    tooltip: I18n.Config_MultiplayerHostEnableActivityPause_Desc,
+                    getValue: () => TimeController.Config.EnableActivityPause,
+                    setValue: value => TimeController.Config.EnableActivityPause = value
+                );
                 config_menu.AddTextOption
                 (
                     mod: ModManifest,
@@ -902,7 +910,7 @@ namespace ItsStardewTime
                         Monitor.Log
                         (
                             $"Successfully merged {mod_info.Manifest.Name} config into {ModManifest.Name} TimeController.Config.",
-                            LogLevel.Info
+                            LogLevel.Trace
                         );
                     }
                 }
